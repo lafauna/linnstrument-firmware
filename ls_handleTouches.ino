@@ -600,30 +600,27 @@ boolean isZExpressiveCell() {
   }
 }
 
-// Check if a touch on this row is playing on this channel
-boolean isRowPlayingChannel(byte split, byte row, byte channel) {
+// The channel that the notes on this row are playing on, 0 when there are none
+byte playingRowChannel(byte split, byte row) {
   byte lowCol, highCol;
   getSplitBoundaries(split, lowCol, highCol);
   for (byte col = lowCol; col < highCol; ++col) {
-    if (cell(col, row).hasNote() && cell(col, row).channel == channel) {
-      return true;
+    if (cell(col, row).hasNote()) {
+      return cell(col, row).channel;
     }
   }
-  return false;
+  return 0;
 }
 
-// Keep a row on its channel so that its notes play legato, unless another row took that channel over
+// A row that's playing stays on its channel for legato, any other row starts on the lowest free channel
 byte takeRowChannel(byte split, byte row) {
-  byte& channel = rowChannels[split][row];
-  byte taken = 0;
-  if (splitChannels[split].isFree(channel) || isRowPlayingChannel(split, row, channel)) {
-    taken = splitChannels[split].take(channel);
+  byte taken = splitChannels[split].take(playingRowChannel(split, row));
+  for (byte ch = 1; ch <= 16 && taken == 0; ++ch) {
+    if (splitChannels[split].isFree(ch)) {
+      taken = splitChannels[split].take(ch);
+    }
   }
-  if (taken == 0) {
-    taken = splitChannels[split].take();
-  }
-  channel = taken;
-  return taken;
+  return taken ? taken : splitChannels[split].take();
 }
 
 byte takeChannel(byte split, byte row) {
