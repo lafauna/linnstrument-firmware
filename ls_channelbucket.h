@@ -109,6 +109,28 @@ public:
     return channel+1;
   }
 
+  boolean isFree(byte channel) {
+    return channel >= 1 && channel <= 16 && next_[channel-1] != -1 && taken_[channel-1] == 0;
+  }
+
+  // take one specific channel, returns 0 when it isn't in the bucket
+  byte take(byte channel) {
+    if (channel < 1 || channel > 16 || -1 == next_[channel-1]) return 0;
+
+    channel -= 1;
+
+    // the released section loses its last channel
+    if (channel == bottomReleased_) {
+      bottomReleased_ = channel == top_ ? -1 : previous_[channel];
+    }
+
+    extremize(channel);
+    top_ = next_[channel];
+    taken_[channel]++;
+
+    return channel + 1;
+  }
+
   void release(byte channel) {
     // we can't release a MIDI channel that exceeds 16, nor can we work with an empty bucket
     // we expect this channel to also be already in the bucket

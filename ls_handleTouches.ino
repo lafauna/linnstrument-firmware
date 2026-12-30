@@ -600,11 +600,40 @@ boolean isZExpressiveCell() {
   }
 }
 
+// Check if a touch on this row is playing on this channel
+boolean isRowPlayingChannel(byte split, byte row, byte channel) {
+  byte lowCol, highCol;
+  getSplitBoundaries(split, lowCol, highCol);
+  for (byte col = lowCol; col < highCol; ++col) {
+    if (cell(col, row).hasNote() && cell(col, row).channel == channel) {
+      return true;
+    }
+  }
+  return false;
+}
+
+// Keep a row on its channel so that its notes play legato, unless another row took that channel over
+byte takeRowChannel(byte split, byte row) {
+  byte& channel = rowChannels[split][row];
+  byte taken = 0;
+  if (splitChannels[split].isFree(channel) || isRowPlayingChannel(split, row, channel)) {
+    taken = splitChannels[split].take(channel);
+  }
+  if (taken == 0) {
+    taken = splitChannels[split].take();
+  }
+  channel = taken;
+  return taken;
+}
+
 byte takeChannel(byte split, byte row) {
   switch (Split[split].midiMode)
   {
     case channelPerNote:
     {
+      if (!Split[split].mpe && row < NUMROWS) {
+        return takeRowChannel(split, row);
+      }
       return splitChannels[split].take();
     }
 

@@ -1097,6 +1097,7 @@ boolean customLedPatternActive = false;                  // was a custom led pat
 unsigned long tempoLedOn = 0;                       // indicates when the tempo clock led was turned on
 
 ChannelBucket splitChannels[NUMSPLITS];             // the MIDI channels that are being handed out
+byte rowChannels[NUMSPLITS][MAXROWS];               // the last MIDI channel each row played on in channel per note mode without MPE
 unsigned short midiPreset[NUMSPLITS];               // preset number 0-127
 byte ccFaderValues[NUMSPLITS][129];                 // the current values of the CC faders
 byte currentEditedCCFader[NUMSPLITS];               // the current CC fader number that is being edited
