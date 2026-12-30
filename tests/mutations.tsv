@@ -373,7 +373,11 @@ touchanim_light_covers_a_note_more_the_stronger_it_is	ls_touchanim.ino	255 - (25
 playing_channel_per_note_plays_a_row_legato_on_one_channel	ls_handleTouches.ino	.take(playingRowChannel(split, row));	.take(0);
 playing_channel_per_note_starts_a_row_on_the_channel_of_its_zone	ls_handleTouches.ino	byte zone = row * count / NUMROWS;	byte zone = 0;
 playing_channel_per_note_gives_a_row_the_lowest_free_channel_when_its_zone_is_taken	ls_channelbucket.h	 && taken_[channel-1] == 0;	;
-playing_channel_per_note_never_leaves_the_enabled_channels	ls_handleTouches.ino	return taken ? taken : splitChannels[split].take();	return taken ? taken : row + 1;
+playing_channel_per_note_never_leaves_the_enabled_channels	ls_handleTouches.ino	  if (taken == 0) {\n    taken = splitChannels[split].take();	  if (taken == 0) {\n    taken = row + 1;
 playing_mpe_still_gives_each_touch_on_a_row_its_own_channel	ls_handleTouches.ino	!Split[split].mpe && row < NUMROWS	row < NUMROWS
 channelbucket_taking_one_channel_keeps_the_others_in_order	ls_channelbucket.h	    extremize(channel);\n    top_ = next_[channel];\n    taken_[channel]++;	    taken_[channel]++;
 channelbucket_release_after_taking_the_last_free_channel_goes_behind_the_free_ones	ls_channelbucket.h	bottomReleased_ = channel == top_ ? -1 : previous_[channel];	bottomReleased_ = -1;
+playing_channel_per_note_mode_2_starts_every_lone_note_on_the_first_channel	ls_handleTouches.ino	taken == 0 && mode != rowsLowestFree	taken == 0
+playing_channel_per_note_mode_3_keeps_a_row_on_its_channel_between_notes	ls_handleTouches.ino	rowChannels[split][row] = taken;	
+playing_channel_per_note_mode_3_moves_a_row_whose_channel_another_row_plays	ls_channelbucket.h	 && taken_[channel-1] == 0;	;
+playing_channel_per_note_mode_is_chosen_with_the_per_row_channel	ls_displayModes.ino	setMidiChannelLed(rowChannelMode(side), Split[side].colorMain);\n    return;	setMidiChannelLed(rowChannelMode(side), Split[side].colorMain);

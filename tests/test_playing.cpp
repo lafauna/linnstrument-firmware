@@ -90,12 +90,14 @@ TEST(playing_channel_per_note_gives_each_row_its_own_channel) {
   }
 }
 
-static void playOnChannels(byte count) {
+static void playOnChannels(byte count, byte mode = rowsByZone) {
   linn::reset();
   fixedVelocity(77);
   Split[LEFT].midiMode = channelPerNote;
   for (byte ch = 0; ch < 16; ++ch) Split[LEFT].midiChanSet[ch] = ch < count;
+  Split[LEFT].midiChanPerRow = mode;
   updateSplitMidiChannels(LEFT);
+  memset(rowChannels, 0, sizeof(rowChannels));
   sent();
 }
 
@@ -107,15 +109,18 @@ static int channelOfPress(byte col, byte row) {
 }
 
 TEST(playing_channel_per_note_plays_a_row_legato_on_one_channel) {
-  playOnChannels(3);
-  int first = channelOfPress(5, 3);
-  linn::press(8, 3, 2000, 2000, 400);
-  linn::release(5, 3);
-  std::vector<std::vector<uint8_t>> notes = notesIn(sent());
-  CHECK_EQ(notes.size(), 2);
-  if (notes.size() == 2) {
-    CHECK_EQ(notes[0][0], 0x90 | (first - 1));
-    CHECK_EQ(notes[1][0], 0x80 | (first - 1));
+  for (byte mode = rowsByZone; mode <= rowsRemember; ++mode) {
+    playOnChannels(3, mode);
+    channelOfPress(5, 0);
+    int first = channelOfPress(5, 3);
+    linn::press(8, 3, 2000, 2000, 400);
+    linn::release(5, 3);
+    std::vector<std::vector<uint8_t>> notes = notesIn(sent());
+    CHECK_EQ(notes.size(), 2);
+    if (notes.size() == 2) {
+      CHECK_EQ(notes[0][0], 0x90 | (first - 1));
+      CHECK_EQ(notes[1][0], 0x80 | (first - 1));
+    }
   }
 }
 
@@ -140,6 +145,53 @@ TEST(playing_channel_per_note_gives_a_row_the_lowest_free_channel_when_its_zone_
   CHECK_EQ(channelOfPress(14, 6), 1);
   CHECK_EQ(channelOfPress(3, 1), 2);
   CHECK_EQ(channelOfPress(9, 4), 3);
+}
+
+TEST(playing_channel_per_note_mode_2_starts_every_lone_note_on_the_first_channel) {
+  playOnChannels(3, rowsLowestFree);
+  for (byte row = 0; row < NUMROWS; ++row) {
+    CHECK_EQ(channelOfPress(5, row), 1);
+    linn::release(5, row);
+  }
+}
+
+TEST(playing_channel_per_note_mode_3_keeps_a_row_on_its_channel_between_notes) {
+  playOnChannels(3, rowsRemember);
+  CHECK_EQ(channelOfPress(5, 0), 1);
+  linn::release(5, 0);
+  CHECK_EQ(channelOfPress(5, 3), 2);
+  linn::release(5, 3);
+  CHECK_EQ(channelOfPress(9, 0), 1);
+  linn::release(9, 0);
+  CHECK_EQ(channelOfPress(9, 3), 2);
+}
+
+TEST(playing_channel_per_note_mode_3_moves_a_row_whose_channel_another_row_plays) {
+  playOnChannels(2, rowsRemember);
+  CHECK_EQ(channelOfPress(5, 0), 1);
+  linn::release(5, 0);
+  CHECK_EQ(channelOfPress(9, 2), 2);
+  linn::release(9, 2);
+  CHECK_EQ(channelOfPress(14, 4), 1);
+  CHECK_EQ(channelOfPress(5, 0), 2);
+}
+
+TEST(playing_channel_per_note_mode_is_chosen_with_the_per_row_channel) {
+  playOnChannels(3, 9);
+  CHECK_EQ(rowChannelMode(LEFT), rowsByZone);
+  Global.currentPerSplit = LEFT;
+  setDisplayMode(displayPerSplit);
+  updateDisplay();
+  linn::press(2, 5, 2000, 2000, 400);
+  linn::release(2, 5);
+  CHECK((ledVisible(LED_LAYER_MAIN, 3, 7) & B00000111) == cellOn);
+  CHECK((ledVisible(LED_LAYER_MAIN, 4, 7) & B00000111) == cellOff);
+  linn::press(4, 7, 2000, 2000, 400);
+  linn::release(4, 7);
+  CHECK_EQ(rowChannelMode(LEFT), rowsLowestFree);
+  CHECK((ledVisible(LED_LAYER_MAIN, 3, 7) & B00000111) == cellOff);
+  CHECK((ledVisible(LED_LAYER_MAIN, 4, 7) & B00000111) == cellOn);
+  CHECK((ledVisible(LED_LAYER_MAIN, 5, 7) & B00000111) == cellOff);
 }
 
 TEST(playing_channel_per_note_never_leaves_the_enabled_channels) {
