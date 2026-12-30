@@ -73,14 +73,14 @@ TEST(playing_channel_per_row_uses_the_row) {
   if (notes.size() == 1) CHECK_EQ(notes[0][0], 0x90 | (3 + 2 - 1));
 }
 
-TEST(playing_channel_per_note_gives_each_touch_its_own_channel) {
+TEST(playing_channel_per_note_gives_each_row_its_own_channel) {
   linn::reset();
   fixedVelocity(77);
   Split[LEFT].midiMode = channelPerNote;
   updateSplitMidiChannels(LEFT);
   sent();
   linn::press(5, 3, 2000, 2000, 400);
-  linn::press(8, 3, 2000, 2000, 400);
+  linn::press(8, 4, 2000, 2000, 400);
   std::vector<std::vector<uint8_t>> notes = notesIn(sent());
   CHECK_EQ(notes.size(), 2);
   if (notes.size() == 2) {
@@ -88,6 +88,73 @@ TEST(playing_channel_per_note_gives_each_touch_its_own_channel) {
     CHECK(Split[LEFT].midiChanSet[notes[0][0] & 0x0F]);
     CHECK(Split[LEFT].midiChanSet[notes[1][0] & 0x0F]);
   }
+}
+
+static void playOnChannels(byte count) {
+  linn::reset();
+  fixedVelocity(77);
+  Split[LEFT].midiMode = channelPerNote;
+  for (byte ch = 0; ch < 16; ++ch) Split[LEFT].midiChanSet[ch] = ch < count;
+  updateSplitMidiChannels(LEFT);
+  memset(rowChannels, 0, sizeof(rowChannels));
+  sent();
+}
+
+static int channelOfPress(byte col, byte row) {
+  linn::press(col, row, 2000, 2000, 400);
+  std::vector<std::vector<uint8_t>> notes = notesIn(sent());
+  if (notes.empty() || (notes.back()[0] & 0xF0) != 0x90) return -1;
+  return (notes.back()[0] & 0x0F) + 1;
+}
+
+TEST(playing_channel_per_note_plays_a_row_legato_on_one_channel) {
+  playOnChannels(3);
+  int first = channelOfPress(5, 3);
+  linn::press(8, 3, 2000, 2000, 400);
+  linn::release(5, 3);
+  std::vector<std::vector<uint8_t>> notes = notesIn(sent());
+  CHECK_EQ(notes.size(), 2);
+  if (notes.size() == 2) {
+    CHECK_EQ(notes[0][0], 0x90 | (first - 1));
+    CHECK_EQ(notes[1][0], 0x80 | (first - 1));
+  }
+}
+
+TEST(playing_channel_per_note_keeps_a_row_on_its_channel_between_notes) {
+  playOnChannels(3);
+  int first = channelOfPress(5, 3);
+  linn::release(5, 3);
+  CHECK_EQ(channelOfPress(9, 3), first);
+}
+
+TEST(playing_channel_per_note_moves_a_row_whose_channel_another_row_plays) {
+  playOnChannels(2);
+  CHECK_EQ(channelOfPress(5, 0), 1);
+  linn::release(5, 0);
+  CHECK_EQ(channelOfPress(9, 2), 2);
+  linn::release(9, 2);
+  CHECK_EQ(channelOfPress(14, 4), 1);
+  CHECK_EQ(channelOfPress(5, 0), 2);
+}
+
+TEST(playing_channel_per_note_never_leaves_the_enabled_channels) {
+  playOnChannels(3);
+  int expected[] = {1, 2, 3, 1, 2, 3, 1, 2};
+  for (byte row = 0; row < NUMROWS; ++row) {
+    CHECK_EQ(channelOfPress(1 + row, row), expected[row]);
+  }
+  CHECK_EQ(channelOfPress(12, 5), 3);
+  CHECK_EQ(channelOfPress(14, 1), 2);
+}
+
+TEST(playing_mpe_still_gives_each_touch_on_a_row_its_own_channel) {
+  linn::reset();
+  fixedVelocity(77);
+  Split[LEFT].midiMode = channelPerNote;
+  setSplitMpeMode(LEFT, true);
+  sent();
+  int first = channelOfPress(5, 3);
+  CHECK(channelOfPress(8, 3) != first);
 }
 
 TEST(playing_right_of_the_split_point_uses_the_right_split) {

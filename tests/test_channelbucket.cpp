@@ -102,3 +102,32 @@ TEST(channelbucket_all_sixteen_channels) {
   CHECK_EQ(bucket.take(), 9);
   CHECK_EQ(bucket.take(), 1);
 }
+
+TEST(channelbucket_taking_one_channel_keeps_the_others_in_order) {
+  for (byte wanted = 2; wanted <= 4; ++wanted) {
+    ChannelBucket bucket;
+    bucket.clear();
+    bucket.add(2);
+    bucket.add(3);
+    bucket.add(4);
+    CHECK_EQ(bucket.take(wanted), wanted);
+    CHECK(!bucket.isFree(wanted));
+    CHECK_EQ(bucket.take(5), 0);
+    for (byte ch = 2; ch <= 4; ++ch) {
+      if (ch != wanted) CHECK_EQ(bucket.take(), ch);
+    }
+    CHECK_EQ(bucket.take(), wanted);
+  }
+}
+
+TEST(channelbucket_release_after_taking_the_last_free_channel_goes_behind_the_free_ones) {
+  ChannelBucket bucket;
+  bucket.clear();
+  bucket.add(2);
+  bucket.add(3);
+  bucket.add(4);
+  CHECK_EQ(bucket.take(4), 4);
+  CHECK_EQ(bucket.take(), 2);
+  bucket.release(2);
+  CHECK_EQ(bucket.take(), 3);
+}
