@@ -612,9 +612,28 @@ byte playingRowChannel(byte split, byte row) {
   return 0;
 }
 
-// A row that's playing stays on its channel for legato, any other row starts on the lowest free channel
+// The enabled channels divide the rows into zones from the bottom up, this is the channel of the row's zone
+byte zoneRowChannel(byte split, byte row) {
+  byte count = 0;
+  for (byte ch = 0; ch < 16; ++ch) {
+    count += Split[split].midiChanSet[ch];
+  }
+  byte zone = row * count / NUMROWS;
+  for (byte ch = 0; ch < 16; ++ch) {
+    if (Split[split].midiChanSet[ch] && zone-- == 0) {
+      return ch + 1;
+    }
+  }
+  return 0;
+}
+
+// A row that's playing stays on its channel for legato, any other row starts on the channel of its
+// zone, or on the lowest free one when that's taken
 byte takeRowChannel(byte split, byte row) {
   byte taken = splitChannels[split].take(playingRowChannel(split, row));
+  if (taken == 0 && splitChannels[split].isFree(zoneRowChannel(split, row))) {
+    taken = splitChannels[split].take(zoneRowChannel(split, row));
+  }
   for (byte ch = 1; ch <= 16 && taken == 0; ++ch) {
     if (splitChannels[split].isFree(ch)) {
       taken = splitChannels[split].take(ch);
