@@ -119,15 +119,18 @@ TEST(playing_channel_per_note_plays_a_row_legato_on_one_channel) {
   }
 }
 
-TEST(playing_channel_per_note_starts_every_lone_note_on_the_first_channel) {
-  playOnChannels(3);
-  for (byte row = 0; row < NUMROWS; ++row) {
-    CHECK_EQ(channelOfPress(5, row), 1);
-    linn::release(5, row);
+TEST(playing_channel_per_note_starts_a_row_on_the_channel_of_its_zone) {
+  int expected[][8] = {{1, 1, 1, 1, 2, 2, 2, 2}, {1, 1, 1, 2, 2, 2, 3, 3}};
+  for (byte count = 2; count <= 3; ++count) {
+    playOnChannels(count);
+    for (byte row = 0; row < NUMROWS; ++row) {
+      CHECK_EQ(channelOfPress(5, row), expected[count - 2][row]);
+      linn::release(5, row);
+    }
   }
 }
 
-TEST(playing_channel_per_note_gives_a_new_row_the_lowest_free_channel) {
+TEST(playing_channel_per_note_gives_a_row_the_lowest_free_channel_when_its_zone_is_taken) {
   playOnChannels(3);
   CHECK_EQ(channelOfPress(5, 0), 1);
   CHECK_EQ(channelOfPress(8, 2), 2);
