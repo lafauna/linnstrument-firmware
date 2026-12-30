@@ -2061,6 +2061,12 @@ void showMainMidiChannel(byte side) {
 }
 
 void showPerRowMidiChannel(byte side) {
+  // lights 1 to 3 are the row channel mode here
+  if (Split[side].midiMode == channelPerNote && !Split[side].mpe) {
+    setMidiChannelLed(rowChannelMode(side), Split[side].colorMain);
+    return;
+  }
+
   for (byte i = 0; i < 8; ++i) {
     setMidiChannelLed(Split[side].midiChanPerRow + i, Split[side].colorMain);
   }

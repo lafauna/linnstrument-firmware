@@ -627,19 +627,34 @@ byte zoneRowChannel(byte split, byte row) {
   return 0;
 }
 
-// A row that's playing stays on its channel for legato, any other row starts on the channel of its
-// zone, or on the lowest free one when that's taken
+byte rowChannelMode(byte split) {
+  byte mode = Split[split].midiChanPerRow;
+  return mode == rowsLowestFree || mode == rowsRemember ? mode : rowsByZone;
+}
+
+// A row that's playing stays on its channel for legato, any other row starts on the channel that the
+// row channel mode prefers when it's free
 byte takeRowChannel(byte split, byte row) {
+  byte mode = rowChannelMode(split);
   byte taken = splitChannels[split].take(playingRowChannel(split, row));
-  if (taken == 0 && splitChannels[split].isFree(zoneRowChannel(split, row))) {
-    taken = splitChannels[split].take(zoneRowChannel(split, row));
-  }
-  for (byte ch = 1; ch <= 16 && taken == 0; ++ch) {
-    if (splitChannels[split].isFree(ch)) {
-      taken = splitChannels[split].take(ch);
+  if (taken == 0 && mode != rowsLowestFree) {
+    byte preferred = mode == rowsRemember ? rowChannels[split][row] : zoneRowChannel(split, row);
+    if (splitChannels[split].isFree(preferred)) {
+      taken = splitChannels[split].take(preferred);
     }
   }
-  return taken ? taken : splitChannels[split].take();
+  if (mode != rowsRemember) {
+    for (byte ch = 1; ch <= 16 && taken == 0; ++ch) {
+      if (splitChannels[split].isFree(ch)) {
+        taken = splitChannels[split].take(ch);
+      }
+    }
+  }
+  if (taken == 0) {
+    taken = splitChannels[split].take();
+  }
+  rowChannels[split][row] = taken;
+  return taken;
 }
 
 byte takeChannel(byte split, byte row) {
