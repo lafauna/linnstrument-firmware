@@ -96,7 +96,6 @@ static void playOnChannels(byte count) {
   Split[LEFT].midiMode = channelPerNote;
   for (byte ch = 0; ch < 16; ++ch) Split[LEFT].midiChanSet[ch] = ch < count;
   updateSplitMidiChannels(LEFT);
-  memset(rowChannels, 0, sizeof(rowChannels));
   sent();
 }
 
@@ -120,21 +119,24 @@ TEST(playing_channel_per_note_plays_a_row_legato_on_one_channel) {
   }
 }
 
-TEST(playing_channel_per_note_keeps_a_row_on_its_channel_between_notes) {
+TEST(playing_channel_per_note_starts_every_lone_note_on_the_first_channel) {
   playOnChannels(3);
-  int first = channelOfPress(5, 3);
-  linn::release(5, 3);
-  CHECK_EQ(channelOfPress(9, 3), first);
+  for (byte row = 0; row < NUMROWS; ++row) {
+    CHECK_EQ(channelOfPress(5, row), 1);
+    linn::release(5, row);
+  }
 }
 
-TEST(playing_channel_per_note_moves_a_row_whose_channel_another_row_plays) {
-  playOnChannels(2);
+TEST(playing_channel_per_note_gives_a_new_row_the_lowest_free_channel) {
+  playOnChannels(3);
   CHECK_EQ(channelOfPress(5, 0), 1);
+  CHECK_EQ(channelOfPress(8, 2), 2);
+  CHECK_EQ(channelOfPress(11, 4), 3);
+  linn::release(8, 2);
   linn::release(5, 0);
-  CHECK_EQ(channelOfPress(9, 2), 2);
-  linn::release(9, 2);
-  CHECK_EQ(channelOfPress(14, 4), 1);
-  CHECK_EQ(channelOfPress(5, 0), 2);
+  CHECK_EQ(channelOfPress(14, 6), 1);
+  CHECK_EQ(channelOfPress(3, 1), 2);
+  CHECK_EQ(channelOfPress(9, 4), 3);
 }
 
 TEST(playing_channel_per_note_never_leaves_the_enabled_channels) {

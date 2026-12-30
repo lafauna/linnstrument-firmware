@@ -370,10 +370,10 @@ touchanim_only_those_that_follow_the_finger_are_white	ls_touchanim.ino	    pictu
 touchanim_each_split_in_its_color_and_the_strongest_on_top	ls_touchanim.ino	if (picture.current == TOUCH_ANIMATION_LIGHT && picture	if (picture
 touchanim_light_of_several_adds_up_but_not_over_a_finger	ls_touchanim.ino	  if (right != 0) plotTouchAnimation(	  plotTouchAnimation(
 touchanim_light_covers_a_note_more_the_stronger_it_is	ls_touchanim.ino	255 - (255 - light) * (255 - light) / 255	light
-playing_channel_per_note_plays_a_row_legato_on_one_channel	ls_handleTouches.ino	 || isRowPlayingChannel(split, row, channel)	
-playing_channel_per_note_keeps_a_row_on_its_channel_between_notes	ls_handleTouches.ino	splitChannels[split].isFree(channel) || 	
-playing_channel_per_note_moves_a_row_whose_channel_another_row_plays	ls_channelbucket.h	 && taken_[channel-1] == 0;	;
-playing_channel_per_note_never_leaves_the_enabled_channels	ls_handleTouches.ino	taken = splitChannels[split].take();	taken = row + 1;
+playing_channel_per_note_plays_a_row_legato_on_one_channel	ls_handleTouches.ino	.take(playingRowChannel(split, row));	.take(0);
+playing_channel_per_note_starts_every_lone_note_on_the_first_channel	ls_handleTouches.ino	if (splitChannels[split].isFree(ch)) {	if (false) {
+playing_channel_per_note_gives_a_new_row_the_lowest_free_channel	ls_channelbucket.h	 && taken_[channel-1] == 0;	;
+playing_channel_per_note_never_leaves_the_enabled_channels	ls_handleTouches.ino	return taken ? taken : splitChannels[split].take();	return taken ? taken : row + 1;
 playing_mpe_still_gives_each_touch_on_a_row_its_own_channel	ls_handleTouches.ino	!Split[split].mpe && row < NUMROWS	row < NUMROWS
 channelbucket_taking_one_channel_keeps_the_others_in_order	ls_channelbucket.h	    extremize(channel);\n    top_ = next_[channel];\n    taken_[channel]++;	    taken_[channel]++;
 channelbucket_release_after_taking_the_last_free_channel_goes_behind_the_free_ones	ls_channelbucket.h	bottomReleased_ = channel == top_ ? -1 : previous_[channel];	bottomReleased_ = -1;
